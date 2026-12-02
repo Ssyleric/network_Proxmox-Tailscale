@@ -1,12 +1,12 @@
-# Configuration Tailscale avec IP Forwarding et NAT sur Proxmox (PVE)
+# Tailscale configuration with IP Forwarding and NAT on Proxmox (PVE)
 
-Ce fichier documente la configuration appliquée sur le nœud Proxmox `pve` pour activer le routage via Tailscale et assurer la sécurité réseau.
+This file documents the configuration applied on the Proxmox node `pve` to enable routing through Tailscale and ensure network security.
 
 ---
 
-## 1. Activation de l'IP Forwarding
+## 1. Enabling IP Forwarding
 
-Deux fichiers ont été configurés pour activer le forwarding IPv4 :
+Two files were configured to enable IPv4 forwarding:
 
 ```bash
 echo 'net.ipv4.ip_forward = 1' | tee -a /etc/sysctl.d/99-tailscale.conf
@@ -17,16 +17,16 @@ sysctl -p /etc/sysctl.d/99-tailscale.conf
 
 ---
 
-## 2. Configuration des règles iptables
+## 2. Configuration of the iptables rules
 
-### Autoriser le trafic Tailscale
+### Allow the Tailscale traffic
 
 ```bash
 iptables -I FORWARD -i tailscale0 -j ACCEPT
 iptables -I FORWARD -o tailscale0 -j ACCEPT
 ```
 
-### Activer le NAT vers le LAN (vmbr0)
+### Enable NAT to the LAN (vmbr0)
 
 ```bash
 iptables -t nat -I POSTROUTING -o vmbr0 -j MASQUERADE
@@ -34,9 +34,9 @@ iptables -t nat -I POSTROUTING -o vmbr0 -j MASQUERADE
 
 ---
 
-## 3. Sauvegarde des règles
+## 3. Backup of the rules
 
-Les règles iptables sont sauvegardées dans `/etc/iptables/rules.v4` :
+The iptables rules are saved in `/etc/iptables/rules.v4`:
 
 ```bash
 iptables-save > /etc/iptables/rules.v4
@@ -44,9 +44,9 @@ iptables-save > /etc/iptables/rules.v4
 
 ---
 
-## 4. Vérification de l'état du réseau
+## 4. Check of the network state
 
-Pour vérifier que tout est en place :
+To check that everything is in place:
 
 ```bash
 sysctl net.ipv4.ip_forward
@@ -56,17 +56,17 @@ ss -tulwn | grep LISTEN
 
 ---
 
-## 5. Sécurité
+## 5. Security
 
-- Le **firewall PVE** est actif et bloque tout trafic non autorisé
-- NAT uniquement sur le réseau Tailscale (`100.64.0.0/10`)
-- Règles de DROP sur les paquets multicast/broadcast non nécessaires
-- Port d’administration 8006 uniquement accessible depuis IP autorisées
+- The **PVE firewall** is active and blocks all unauthorized traffic
+- NAT only on the Tailscale network (`100.64.0.0/10`)
+- DROP rules on unnecessary multicast/broadcast packets
+- Administration port 8006 only reachable from authorized IPs
 
 ---
 
-## 6. Résultat attendu
+## 6. Expected result
 
-- Accès aux machines du LAN via l’IP Tailscale (`100.x.x.x`)
-- Routage correct via le nœud PVE
-- Trafic non sollicité bloqué
+- Access to the LAN machines through the Tailscale IP (`100.x.x.x`)
+- Correct routing through the PVE node
+- Unsolicited traffic blocked
